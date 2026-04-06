@@ -3,9 +3,11 @@ package com.FinControll.financecontrol.service;
 import com.FinControll.financecontrol.dto.CategoryRequestDTO;
 import com.FinControll.financecontrol.dto.CategoryResponseDTO;
 import com.FinControll.financecontrol.entity.Category;
+import com.FinControll.financecontrol.entity.User;
 import com.FinControll.financecontrol.exception.BusinessException;
 import com.FinControll.financecontrol.exception.ResourceNotFoundException;
 import com.FinControll.financecontrol.repository.CategoryRepository;
+import com.FinControll.financecontrol.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,78 +16,76 @@ import java.util.List;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final UserRepository userRepository;
 
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(CategoryRepository categoryRepository,
+                           UserRepository userRepository) {
         this.categoryRepository = categoryRepository;
+        this.userRepository = userRepository;
     }
 
-    public CategoryResponseDTO create(CategoryRequestDTO request) {
-        categoryRepository.findByName(request.getName()).ifPresent(category -> {
-            throw new BusinessException("Categoria já cadastrada");
-        });
+    public CategoryResponseDTO create(String email, CategoryRequestDTO request) {
+        User user = getUserByEmail(email);
+
+        String normalizedName = request.getName().trim();
+
+        boolean exists = categoryRepository.existsByNameIgnoreCaseAndTypeAndUserId(
+                normalizedName,
+                request.getType(),
+                user.getId()
+        );
+
+        if (exists) {
+            throw new BusinessException("Já existe uma categoria com esse nome para esse tipo para este usuário");
+        }
 
         Category category = new Category();
-        category.setName(request.getName());
+        category.setName(normalizedName);
         category.setType(request.getType());
+        category.setUser(user);
 
-        Category savedCategory = categoryRepository.save(category);
+        Category saved = categoryRepository.save(category);
 
-        return new CategoryResponseDTO(
-                savedCategory.getId(),
-                savedCategory.getName(),
-                savedCategory.getType()
-        );
+        return toResponse(saved);
     }
 
-    public List<CategoryResponseDTO> findAll() {
-        return categoryRepository.findAll()
+    public List<CategoryResponseDTO> findAll(String email) {
+        User user = getUserByEmail(email);
+
+        return categoryRepository.findByUserId(user.getId())
                 .stream()
-                .map(category -> new CategoryResponseDTO(
-                        category.getId(),
-                        category.getName(),
-                        category.getType()
-                ))
+                .map(this::toResponse)
                 .toList();
     }
 
-    public CategoryResponseDTO findById(Long id) {
-        Category category = categoryRepository.findById(id)
+    public CategoryResponseDTO findById(String email, Long id) {
+        User user = getUserByEmail(email);
+
+        Category category = categoryRepository.findByIdAndUserId(id, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
 
+        return toResponse(category);
+    }
+
+    public void delete(String email, Long id) {
+        User user = getUserByEmail(email);
+
+        Category category = categoryRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
+
+        categoryRepository.delete(category);
+    }
+
+    private User getUserByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
+    }
+
+    private CategoryResponseDTO toResponse(Category category) {
         return new CategoryResponseDTO(
                 category.getId(),
                 category.getName(),
                 category.getType()
         );
-    }
-
-    public CategoryResponseDTO update(Long id, CategoryRequestDTO request) {
-        Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
-
-        categoryRepository.findByName(request.getName()).ifPresent(existingCategory -> {
-            if (!existingCategory.getId().equals(id)) {
-                throw new BusinessException("Já existe uma categoria com esse nome");
-            }
-        });
-
-        category.setName(request.getName());
-        category.setType(request.getType());
-
-        Category updatedCategory = categoryRepository.save(category);
-
-        return new CategoryResponseDTO(
-                updatedCategory.getId(),
-                updatedCategory.getName(),
-                updatedCategory.getType()
-        );
-    }
-
-    public void delete(Long id) {
-        if (!categoryRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Categoria não encontrada");
-        }
-
-        categoryRepository.deleteById(id);
     }
 }

@@ -1,11 +1,6 @@
 package com.FinControll.financecontrol.controller;
 
-import com.FinControll.financecontrol.dto.CategorySummaryResponseDTO;
-import com.FinControll.financecontrol.dto.MonthlySummaryResponseDTO;
-import com.FinControll.financecontrol.dto.SavingSuggestionResponseDTO;
-import com.FinControll.financecontrol.dto.SpendingAlertResponseDTO;
-import com.FinControll.financecontrol.dto.TransactionRequestDTO;
-import com.FinControll.financecontrol.dto.TransactionResponseDTO;
+import com.FinControll.financecontrol.dto.*;
 import com.FinControll.financecontrol.service.TransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -109,4 +104,12 @@ public class TransactionController {
                                                                     @RequestParam int year) {
         return transactionService.getMySavingSuggestions(authentication.getName(), month, year);
     }
+
+    @PostMapping("/batch")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<TransactionResponseDTO> createBatch(Authentication authentication,
+                                                    @Valid @RequestBody TransactionBatchRequestDTO request) {
+        return transactionService.createBatch(authentication.getName(), request);
+    }
+
 }

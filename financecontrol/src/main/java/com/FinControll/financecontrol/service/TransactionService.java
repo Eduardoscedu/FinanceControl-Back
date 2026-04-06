@@ -6,6 +6,7 @@ import com.FinControll.financecontrol.dto.SavingSuggestionResponseDTO;
 import com.FinControll.financecontrol.dto.SpendingAlertResponseDTO;
 import com.FinControll.financecontrol.dto.TransactionRequestDTO;
 import com.FinControll.financecontrol.dto.TransactionResponseDTO;
+import com.FinControll.financecontrol.dto.TransactionBatchRequestDTO;
 import com.FinControll.financecontrol.entity.Category;
 import com.FinControll.financecontrol.entity.Transaction;
 import com.FinControll.financecontrol.entity.User;
@@ -389,4 +390,35 @@ public class TransactionService {
                 transaction.getUpdatedAt()
         );
     }
+
+    public List<TransactionResponseDTO> createBatch(String email, TransactionBatchRequestDTO request) {
+        User user = getUserByEmail(email);
+
+        Category category = categoryRepository.findByIdAndUserId(request.getCategoryId(), user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
+
+        if (request.getType() != category.getType()) {
+            throw new BusinessException("O tipo da transação deve ser igual ao tipo da categoria");
+        }
+
+        List<TransactionResponseDTO> createdTransactions = new ArrayList<>();
+
+        for (String monthRef : request.getMonths()) {
+            LocalDate date = LocalDate.parse(monthRef + "-01");
+
+            Transaction transaction = new Transaction();
+            transaction.setDescription(request.getDescription());
+            transaction.setAmount(request.getAmount());
+            transaction.setTransactionDate(date);
+            transaction.setType(request.getType());
+            transaction.setUser(user);
+            transaction.setCategory(category);
+
+            Transaction saved = transactionRepository.save(transaction);
+            createdTransactions.add(toResponse(saved));
+        }
+
+        return createdTransactions;
+    }
+
 }
