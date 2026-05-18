@@ -28,6 +28,39 @@ public class DashboardService {
         this.transactionRepository = transactionRepository;
     }
 
+
+    public Map<String, Object> getResumo(String email, int month, int year) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
+
+        LocalDate startDate = LocalDate.of(year, month, 1);
+        LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());
+
+        List<Transaction> allTransactions = transactionRepository.findByUserIdAndTransactionDateBetween(user.getId(), startDate, endDate);
+
+        BigDecimal income = allTransactions.stream()
+                .filter(t -> t.getCategory().getType() == TransactionType.INCOME)
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal expenses = allTransactions.stream()
+                .filter(t -> t.getCategory().getType() == TransactionType.EXPENSE)
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal balance = income.subtract(expenses);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("balance", balance);
+        response.put("income", income);
+        response.put("expenses", expenses);
+        response.put("netWorth", balance);
+        response.put("month", month);
+        response.put("year", year);
+
+        return response;
+    }
+
     public DashboardChartResponseDTO getCharts(String email, int year, int month) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
@@ -41,26 +74,21 @@ public class DashboardService {
 
     private List<MonthlyChartItemDTO> buildMonthlyData(Long userId, int year) {
         List<MonthlyChartItemDTO> result = new ArrayList<>();
-
         String[] labels = {"Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"};
 
         for (int month = 1; month <= 12; month++) {
             LocalDate start = LocalDate.of(year, month, 1);
             LocalDate end = start.withDayOfMonth(start.lengthOfMonth());
 
-            List<Transaction> incomes = transactionRepository.findByUserIdAndTransactionDateBetweenAndType(
-                    userId, start, end, TransactionType.INCOME
-            );
+            List<Transaction> allTransactions = transactionRepository.findByUserIdAndTransactionDateBetween(userId, start, end);
 
-            List<Transaction> expenses = transactionRepository.findByUserIdAndTransactionDateBetweenAndType(
-                    userId, start, end, TransactionType.EXPENSE
-            );
-
-            BigDecimal incomeTotal = incomes.stream()
+            BigDecimal incomeTotal = allTransactions.stream()
+                    .filter(t -> t.getCategory().getType() == TransactionType.INCOME)
                     .map(Transaction::getAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            BigDecimal expenseTotal = expenses.stream()
+            BigDecimal expenseTotal = allTransactions.stream()
+                    .filter(t -> t.getCategory().getType() == TransactionType.EXPENSE)
                     .map(Transaction::getAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -74,9 +102,10 @@ public class DashboardService {
         LocalDate start = LocalDate.of(year, month, 1);
         LocalDate end = start.withDayOfMonth(start.lengthOfMonth());
 
-        List<Transaction> expenses = transactionRepository.findByUserIdAndTransactionDateBetweenAndType(
-                userId, start, end, TransactionType.EXPENSE
-        );
+        List<Transaction> expenses = transactionRepository.findByUserIdAndTransactionDateBetween(userId, start, end)
+                .stream()
+                .filter(t -> t.getCategory().getType() == TransactionType.EXPENSE)
+                .toList();
 
         Map<String, BigDecimal> grouped = new LinkedHashMap<>();
 
@@ -97,9 +126,10 @@ public class DashboardService {
         LocalDate start = LocalDate.of(year, month, 1);
         LocalDate end = start.withDayOfMonth(start.lengthOfMonth());
 
-        List<Transaction> incomes = transactionRepository.findByUserIdAndTransactionDateBetweenAndType(
-                userId, start, end, TransactionType.INCOME
-        );
+        List<Transaction> incomes = transactionRepository.findByUserIdAndTransactionDateBetween(userId, start, end)
+                .stream()
+                .filter(t -> t.getCategory().getType() == TransactionType.INCOME)
+                .toList();
 
         Map<String, BigDecimal> grouped = new LinkedHashMap<>();
 

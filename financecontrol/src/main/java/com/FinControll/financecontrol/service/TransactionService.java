@@ -49,9 +49,6 @@ public class TransactionService {
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
 
-        if (request.getType() != category.getType()) {
-            throw new BusinessException("O tipo da transação deve ser igual ao tipo da categoria");
-        }
 
         Transaction transaction = new Transaction();
         transaction.setDescription(request.getDescription());
@@ -96,9 +93,7 @@ public class TransactionService {
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
 
-        if (request.getType() != category.getType()) {
-            throw new BusinessException("O tipo da transação deve ser igual ao tipo da categoria");
-        }
+     
 
         transaction.setDescription(request.getDescription());
         transaction.setAmount(request.getAmount());
@@ -402,9 +397,6 @@ public class TransactionService {
         Category category = categoryRepository.findByIdAndUserId(request.getCategoryId(), user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
 
-        if (request.getType() != category.getType()) {
-            throw new BusinessException("O tipo da transação deve ser igual ao tipo da categoria");
-        }
 
         List<TransactionResponseDTO> createdTransactions = new ArrayList<>();
 
