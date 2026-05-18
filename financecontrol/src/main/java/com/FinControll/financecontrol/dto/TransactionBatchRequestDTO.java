@@ -1,6 +1,5 @@
 package com.FinControll.financecontrol.dto;
 
-import com.FinControll.financecontrol.enums.TransactionType;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
@@ -13,8 +12,6 @@ public class TransactionBatchRequestDTO {
     @NotNull
     private BigDecimal amount;
 
-    @NotNull
-    private TransactionType type;
 
     @NotNull
     private Long categoryId;
@@ -28,10 +25,6 @@ public class TransactionBatchRequestDTO {
 
     public BigDecimal getAmount() {
         return amount;
-    }
-
-    public TransactionType getType() {
-        return type;
     }
 
     public Long getCategoryId() {
@@ -48,10 +41,6 @@ public class TransactionBatchRequestDTO {
 
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
-    }
-
-    public void setType(TransactionType type) {
-        this.type = type;
     }
 
     public void setCategoryId(Long categoryId) {

@@ -1,6 +1,5 @@
 package com.FinControll.financecontrol.dto;
 
-import com.FinControll.financecontrol.enums.TransactionType;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -20,9 +19,6 @@ public class TransactionRequestDTO {
     @NotNull(message = "Data da transação é obrigatória")
     private LocalDate transactionDate;
 
-    @NotNull(message = "Tipo é obrigatório")
-    private TransactionType type;
-
     @NotNull(message = "ID da categoria é obrigatório")
     private Long categoryId;
 
@@ -40,10 +36,6 @@ public class TransactionRequestDTO {
         return transactionDate;
     }
 
-    public TransactionType getType() {
-        return type;
-    }
-
     public Long getCategoryId() {
         return categoryId;
     }
@@ -58,10 +50,6 @@ public class TransactionRequestDTO {
 
     public void setTransactionDate(LocalDate transactionDate) {
         this.transactionDate = transactionDate;
-    }
-
-    public void setType(TransactionType type) {
-        this.type = type;
     }
 
     public void setCategoryId(Long categoryId) {

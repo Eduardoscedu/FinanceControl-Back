@@ -26,6 +26,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class TransactionService {
@@ -56,7 +57,6 @@ public class TransactionService {
         transaction.setDescription(request.getDescription());
         transaction.setAmount(request.getAmount());
         transaction.setTransactionDate(request.getTransactionDate());
-        transaction.setType(request.getType());
         transaction.setUser(user);
         transaction.setCategory(category);
 
@@ -103,7 +103,6 @@ public class TransactionService {
         transaction.setDescription(request.getDescription());
         transaction.setAmount(request.getAmount());
         transaction.setTransactionDate(request.getTransactionDate());
-        transaction.setType(request.getType());
         transaction.setUser(user);
         transaction.setCategory(category);
 
@@ -111,7 +110,6 @@ public class TransactionService {
 
         return toResponse(updatedTransaction);
     }
-
     public void delete(String email, Long id) {
         User user = getUserByEmail(email);
 
@@ -120,7 +118,8 @@ public class TransactionService {
 
         validateOwnership(user, transaction);
 
-        transactionRepository.delete(transaction);
+        transaction.setActive(false);
+        transactionRepository.save(transaction);
     }
 
     public List<TransactionResponseDTO> findMyTransactions(String email) {
@@ -150,13 +149,15 @@ public class TransactionService {
         LocalDate startDate = LocalDate.of(year, month, 1);
         LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());
 
-        List<Transaction> incomes = transactionRepository.findByUserIdAndTransactionDateBetweenAndType(
-                user.getId(), startDate, endDate, TransactionType.INCOME
-        );
+        List<Transaction> allTransactions = transactionRepository.findByUserIdAndTransactionDateBetween(user.getId(), startDate, endDate);
 
-        List<Transaction> expenses = transactionRepository.findByUserIdAndTransactionDateBetweenAndType(
-                user.getId(), startDate, endDate, TransactionType.EXPENSE
-        );
+        List<Transaction> incomes = allTransactions.stream()
+                .filter(t -> t.getCategory().getType() == TransactionType.INCOME)
+                .toList();
+
+        List<Transaction> expenses = allTransactions.stream()
+                .filter(t -> t.getCategory().getType() == TransactionType.EXPENSE)
+                .toList();
 
         BigDecimal totalIncome = incomes.stream()
                 .map(Transaction::getAmount)
@@ -186,7 +187,10 @@ public class TransactionService {
         LocalDate startDate = LocalDate.of(year, month, 1);
         LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());
 
-        List<Transaction> transactions = transactionRepository.findByUserIdAndTransactionDateBetweenAndType(user.getId(), startDate, endDate, TransactionType.EXPENSE);
+        List<Transaction> transactions = transactionRepository.findByUserIdAndTransactionDateBetween(user.getId(), startDate, endDate)
+                .stream()
+                .filter(t -> t.getCategory().getType() == TransactionType.EXPENSE)
+                .toList();
 
         Map<Long, CategorySummaryResponseDTO> summaryMap = new LinkedHashMap<>();
 
@@ -224,7 +228,7 @@ public class TransactionService {
         List<Transaction> currentMonthTransactions = transactionRepository
                 .findByUserIdAndTransactionDateBetween(user.getId(), currentStartDate, currentEndDate)
                 .stream()
-                .filter(transaction -> transaction.getType() == TransactionType.EXPENSE)
+                .filter(transaction -> transaction.getCategory().getType() == TransactionType.EXPENSE)
                 .toList();
 
         Map<Long, BigDecimal> currentMonthTotalsByCategory = new LinkedHashMap<>();
@@ -253,7 +257,7 @@ public class TransactionService {
                 BigDecimal previousMonthTotal = transactionRepository
                         .findByUserIdAndTransactionDateBetween(user.getId(), previousStartDate, previousEndDate)
                         .stream()
-                        .filter(transaction -> transaction.getType() == TransactionType.EXPENSE)
+                        .filter(transaction -> transaction.getCategory().getType() == TransactionType.EXPENSE)
                         .filter(transaction -> transaction.getCategory().getId().equals(categoryId))
                         .map(Transaction::getAmount)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -306,7 +310,7 @@ public class TransactionService {
         List<Transaction> expenseTransactions = transactionRepository
                 .findByUserIdAndTransactionDateBetween(user.getId(), startDate, endDate)
                 .stream()
-                .filter(transaction -> transaction.getType() == TransactionType.EXPENSE)
+                .filter(transaction -> transaction.getCategory().getType() == TransactionType.EXPENSE)
                 .toList();
 
         Map<Long, CategorySummaryResponseDTO> summaryMap = new LinkedHashMap<>();
@@ -375,13 +379,14 @@ public class TransactionService {
         }
     }
 
+
     private TransactionResponseDTO toResponse(Transaction transaction) {
         return new TransactionResponseDTO(
                 transaction.getId(),
                 transaction.getDescription(),
                 transaction.getAmount(),
                 transaction.getTransactionDate(),
-                transaction.getType(),
+                transaction.getCategory().getType(),
                 transaction.getUser().getId(),
                 transaction.getUser().getName(),
                 transaction.getCategory().getId(),
@@ -410,7 +415,6 @@ public class TransactionService {
             transaction.setDescription(request.getDescription());
             transaction.setAmount(request.getAmount());
             transaction.setTransactionDate(date);
-            transaction.setType(request.getType());
             transaction.setUser(user);
             transaction.setCategory(category);
 
@@ -420,5 +424,4 @@ public class TransactionService {
 
         return createdTransactions;
     }
-
 }

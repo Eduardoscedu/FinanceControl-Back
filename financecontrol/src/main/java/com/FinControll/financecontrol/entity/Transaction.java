@@ -1,7 +1,7 @@
 package com.FinControll.financecontrol.entity;
 
-import com.FinControll.financecontrol.enums.TransactionType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "transactions")
+@SQLRestriction("active = true")
 public class Transaction {
 
     @Id
@@ -21,15 +22,13 @@ public class Transaction {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
-    // 🔥 Nome padronizado com DTO
     @Column(name = "transaction_date", nullable = false)
     private LocalDate transactionDate;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private TransactionType type;
 
-    // 🔒 Evita carregamento desnecessário
+    @Column(nullable = false)
+    private Boolean active = true; 
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -46,20 +45,13 @@ public class Transaction {
 
     public Transaction() {}
 
-    public Transaction(Long id,
-                       String description,
-                       BigDecimal amount,
-                       LocalDate transactionDate,
-                       TransactionType type,
-                       User user,
-                       Category category,
-                       LocalDateTime createdAt,
-                       LocalDateTime updatedAt) {
+    public Transaction(Long id, String description, BigDecimal amount, LocalDate transactionDate, 
+                       Boolean active, User user, Category category, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.description = description;
         this.amount = amount;
         this.transactionDate = transactionDate;
-        this.type = type;
+        this.active = active;
         this.user = user;
         this.category = category;
         this.createdAt = createdAt;
@@ -69,70 +61,29 @@ public class Transaction {
     @PrePersist
     public void prePersist() {
         this.createdAt = LocalDateTime.now();
+        if (this.active == null) {
+            this.active = true;
+        }
     }
 
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
+    public Long getId() { return id; }
+    public String getDescription() { return description; }
+    public BigDecimal getAmount() { return amount; }
+    public LocalDate getTransactionDate() { return transactionDate; }
+    public Boolean getActive() { return active; }
+    public User getUser() { return user; }
+    public Category getCategory() { return category; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
 
-    public Long getId() {
-        return id;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public BigDecimal getAmount() {
-        return amount;
-    }
-
-    public LocalDate getTransactionDate() {
-        return transactionDate;
-    }
-
-    public TransactionType getType() {
-        return type;
-    }
-
-    public User getUser() {
-        return user;
-    }
-
-    public Category getCategory() {
-        return category;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public void setAmount(BigDecimal amount) {
-        this.amount = amount;
-    }
-
-    public void setTransactionDate(LocalDate transactionDate) {
-        this.transactionDate = transactionDate;
-    }
-
-    public void setType(TransactionType type) {
-        this.type = type;
-    }
-
-    public void setUser(User user) {
-        this.user = user;
-    }
-
-    public void setCategory(Category category) {
-        this.category = category;
-    }
+    public void setDescription(String description) { this.description = description; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
+    public void setTransactionDate(LocalDate transactionDate) { this.transactionDate = transactionDate; }
+    public void setActive(Boolean active) { this.active = active; }
+    public void setUser(User user) { this.user = user; }
+    public void setCategory(Category category) { this.category = category; }
 }
